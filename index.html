@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Far West POS · Operación, Bodega y Administración</title>
+<meta name="theme-color" content="#0D0B09">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://dpbenixmodyotfccamoy.supabase.co wss://dpbenixmodyotfccamoy.supabase.co; base-uri 'none'; object-src 'none'">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="images/craneo-claro.png">
+<link rel="apple-touch-icon" href="images/craneo-claro.png">
+<link rel="stylesheet" href="assets/fuentes.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- Sprite SVG de interfaz POS -->
+<svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5v10h13v-10"/></symbol>
+    <symbol id="i-plato" viewBox="0 0 24 24"><path d="M7 2.5v8.2M5 2.5v4a2 2 0 0 0 4 0v-4M7 10.7v10.8"/><path d="M16.6 2.5c-1.7 0-2.8 2.1-2.8 5.2s1.5 3.3 2.8 3.3v10.5"/></symbol>
+    <symbol id="i-fuego" viewBox="0 0 24 24"><path d="M12 2.5s5.5 4.2 5.5 9.6a5.5 5.5 0 0 1-11 0c0-1.8.8-3.2 1.8-4.1.6 2.3 1.3 4.2 2.7 4.2 0-3.2 1-6.4 1-9.7z"/></symbol>
+    <symbol id="i-caja" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M7 15h4"/></symbol>
+    <symbol id="i-graf" viewBox="0 0 24 24"><path d="M4 19.5h16M7 16v-5M12 16V7M17 16v-8"/></symbol>
+    <symbol id="i-bodega" viewBox="0 0 24 24"><path d="M3.5 8.5 12 4l8.5 4.5-8.5 4.5z"/><path d="M3.5 8.5v7L12 20l8.5-4.5v-7M12 13v7"/></symbol>
+    <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="13" rx="2"/><path d="M8.5 20.5h7M12 17.5v3"/></symbol>
+    <symbol id="i-salir" viewBox="0 0 24 24"><path d="M10 4H5.5A2 2 0 0 0 3.5 6v12a2 2 0 0 0 2 2H10M15 16l4.5-4L15 8M19.5 12H9"/></symbol>
+    <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3.5 21 19.5H3z"/><path d="M12 9.5v4.5M12 17h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 15.5H6l1.5-2.5V9.5a4.5 4.5 0 0 1 9 0V13zM10 18.5a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M9 12.5h6M9 16h6"/></symbol>
+    <symbol id="i-mover" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-nube" viewBox="0 0 24 24"><path d="M6.5 18.5h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 9 4.2 4.2 0 0 0 6.5 18.5z"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= 1. PANTALLA DE ACCESO NUBE (SUPABASE AUTH) ================= -->
+<section class="pantalla-login" id="vistaLogin" aria-label="Acceso Far West POS">
+  <img class="login-bg" src="images/fachada.jpg" alt="" aria-hidden="true">
+  <div class="login-velo" aria-hidden="true"></div>
+
+  <div class="login-shell">
+    <div class="login-izq">
+      <div class="login-brand">
+        <img src="images/craneo-claro.png" width="84" height="73" alt="Far West">
+        <div>
+          <span class="login-tag">NUBE PRIVADA · LONCOCHE</span>
+          <h1>FAR WEST POS</h1>
+          <p>Comandas en vivo, monitor cocina HDMI, caja con pago dividido, bodega con conteo físico y cierres mensuales en PDF y Excel.</p>
+        </div>
+      </div>
+
+      <div class="login-card-tv">
+        <div class="login-card-tv__ico"><svg class="ico"><use href="#i-nube"/></svg></div>
+        <div class="login-card-tv__txt">
+          <h2>Conectado a Supabase Cloud</h2>
+          <p>Funciona con Wi-Fi o 4G desde cualquier celular, tablet iMin o PC. Todos los roles están blindados en la base de datos (RLS).</p>
+        </div>
+      </div>
+
+      <div class="login-roles">
+        <p class="mini-lbl">Accesos rápidos de usuario (toca tu nombre y escribe tu clave)</p>
+        <div class="roles-grid" id="quickUsers">
+          <button type="button" data-pickusr="camila">
+            <span class="role-ico"><svg class="ico"><use href="#i-plato"/></svg></span>
+            <strong>Camila · Mesera</strong>
+            <small>Puerta 1 · Comandas</small>
+          </button>
+          <button type="button" data-pickusr="caja">
+            <span class="role-ico"><svg class="ico"><use href="#i-caja"/></svg></span>
+            <strong>Caja Turno</strong>
+            <small>Puerta 1 · Cobros privados</small>
+          </button>
+          <button type="button" data-pickusr="bodega">
+            <span class="role-ico"><svg class="ico"><use href="#i-bodega"/></svg></span>
+            <strong>Bodega</strong>
+            <small>Puerta 2 · Stock y alertas</small>
+          </button>
+          <button type="button" data-pickusr="dueno">
+            <span class="role-ico"><svg class="ico"><use href="#i-candado"/></svg></span>
+            <strong>Dueños · Admin</strong>
+            <small>3 Puertas · Cierre y PDF/Excel</small>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="login-der">
+      <p class="pin-tit">Ingreso con credencial</p>
+      <form class="login-form" id="formLogin">
+        <label class="campo-lbl" for="loginUsuario">
+          <span>Usuario (o correo completo)</span>
+          <input type="text" id="loginUsuario" value="dueno" placeholder="ej: dueno, camila, caja, bodega" autocomplete="username" autocapitalize="none" required>
+        </label>
+
+        <label class="campo-lbl" for="loginClave">
+          <span>Clave personal</span>
+          <div class="pass-wrap">
+            <input type="password" id="loginClave" placeholder="Tu contraseña (mín. 6 caracteres)" autocomplete="current-password" required>
+            <button type="button" class="btn-ver-pass" id="btnVerPass" aria-label="Mostrar u ocultar clave">Ver</button>
+          </div>
+        </label>
+
+        <p class="pin-error" id="pinError" hidden></p>
+        <button class="btn btn--cobre btn--grande" type="submit" id="btnEntrarLogin">Entrar al sistema</button>
+      </form>
+      <p class="login-hint">Para TV Cocina por HDMI: entra con tu usuario o una cuenta rol <strong>cocina</strong> y presiona <strong>Pantalla completa</strong>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SHELL INTERNO ================= -->
+<div class="app-shell" id="appShell" hidden>
+  <aside class="sidebar" aria-label="Navegación principal">
+    <div class="sidebar__logo">
+      <img src="images/craneo-claro.png" width="44" height="38" alt="Far West">
+      <div>
+        <strong>FAR WEST</strong>
+        <span id="badgeRol">Conectado</span>
+      </div>
+    </div>
+
+    <nav class="sidebar__nav" id="navModulos">
+      <button type="button" data-vista="hub" hidden>
+        <svg class="ico"><use href="#i-inicio"/></svg>
+        <span>Inicio</span>
+      </button>
+      <button type="button" data-vista="mesero" hidden>
+        <svg class="ico"><use href="#i-plato"/></svg>
+        <span>Mesero</span>
+      </button>
+      <button type="button" data-vista="cocina" hidden>
+        <svg class="ico"><use href="#i-fuego"/></svg>
+        <span>Cocina / TV</span>
+      </button>
+      <button type="button" data-vista="caja" hidden>
+        <svg class="ico"><use href="#i-caja"/></svg>
+        <span>Caja</span>
+      </button>
+      <button type="button" data-vista="bodega" hidden>
+        <svg class="ico"><use href="#i-bodega"/></svg>
+        <span>Bodega</span>
+        <span class="badge-alerta" id="navAlertas" hidden>0</span>
+      </button>
+      <button type="button" data-vista="admin" hidden>
+        <svg class="ico"><use href="#i-graf"/></svg>
+        <span>Administración</span>
+      </button>
+    </nav>
+
+    <div class="sidebar__pie">
+      <div class="vivo" id="estadoVivo"><span class="vivo__dot"></span><span id="estadoVivoTxt">Nube activa</span></div>
+      <div class="reloj" id="relojTop">00:00</div>
+      <button class="btn-salir" type="button" id="btnSalir">
+        <svg class="ico"><use href="#i-salir"/></svg>
+        <span>Salir</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="app-main">
+
+    <!-- ========== 0. MENÚ PRINCIPAL DE 3 PUERTAS (HUB) ========== -->
+    <section class="vista vista--hub" id="vistaHub" hidden>
+      <div class="hub-head">
+        <div>
+          <span class="login-tag">MENÚ PRINCIPAL · 3 PUERTAS</span>
+          <h2 class="sec-titulo" id="hubSaludo">Bienvenido</h2>
+          <p class="sec-sub" id="hubRolSub">Selecciona el área de trabajo habilitada para tu cuenta.</p>
+        </div>
+      </div>
+
+      <div class="hub-grid">
+        <article class="hub-door" id="doorServicio">
+          <div class="hub-door__top">
+            <span class="hub-door__ico"><svg class="ico"><use href="#i-plato"/></svg></span>
+            <span class="hub-door__num">PUERTA 01</span>
+            <span class="hub-door__lock" id="lockServicio" hidden><svg class="ico"><use href="#i-candado"/></svg> Bloqueada</span>
+          </div>
+          <h3>Servicio / Operación</h3>
+          <p>Comandas con foto, cambio de mesa, monitor cocina/barra en vivo y caja privada con pago dividido.</p>
+          <div class="hub-door__actions" id="hubAccionesServicio">
+            <button type="button" class="btn btn--cobre" data-go="mesero">Mesero</button>
+            <button type="button" class="btn btn--borde" data-go="cocina">Cocina / TV</button>
+            <button type="button" class="btn btn--borde" data-go="caja">Caja</button>
+          </div>
+        </article>
+
+        <article class="hub-door" id="doorBodega">
+          <div class="hub-door__top">
+            <span class="hub-door__ico hub-door__ico--warn"><svg class="ico"><use href="#i-bodega"/></svg></span>
+            <span class="hub-door__num">PUERTA 02</span>
+            <span class="hub-door__badge" id="hubBodegaBadge" hidden>0 alertas</span>
+            <span class="hub-door__lock" id="lockBodega" hidden><svg class="ico"><use href="#i-candado"/></svg> Solo Bodega / Dueños</span>
+          </div>
+          <h3>Bodega e Inventario</h3>
+          <p>Stock en bodega y mostrador, alertas amarillas/rojas, cuadre físico mensual, lista WhatsApp y agotados.</p>
+          <div class="hub-door__actions">
+            <button type="button" class="btn btn--cobre" id="btnEntrarBodega" data-go="bodega">Entrar a Bodega</button>
+          </div>
+        </article>
+
+        <article class="hub-door" id="doorAdmin">
+          <div class="hub-door__top">
+            <span class="hub-door__ico hub-door__ico--priv"><svg class="ico"><use href="#i-candado"/></svg></span>
+            <span class="hub-door__num">PUERTA 03</span>
+            <span class="hub-door__lock" id="lockAdmin" hidden><svg class="ico"><use href="#i-candado"/></svg> Exclusivo Dueños</span>
+          </div>
+          <h3>Administración</h3>
+          <p>Cierre diario por turno, resumen mensual (ventas + bodega), reportes PDF/Excel, usuarios y auditoría.</p>
+          <div class="hub-door__actions">
+            <button type="button" class="btn btn--brasa" id="btnEntrarAdmin" data-go="admin">Entrar a Administración</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========== 2. VISTA MESERO ========== -->
+    <section class="vista" id="vistaMesero" hidden>
+      <div class="aviso-listo" id="avisoListo" hidden>
+        <div class="aviso-listo__in">
+          <svg class="ico"><use href="#i-bell"/></svg>
+          <strong id="avisoListoTxt">Pedido listo en cocina</strong>
+        </div>
+        <button type="button" id="cerrarAvisoListo">Entendido</button>
+      </div>
+
+      <div class="mesero-layout">
+        <aside class="card-panel panel-mesas">
+          <div class="panel-cab">
+            <h2>Mesas</h2>
+            <span class="chip-priv"><svg class="ico"><use href="#i-candado"/></svg> Sin caja</span>
+          </div>
+          <div class="mesas-grid" id="gridMesasMesero"></div>
+          <div class="mesa-tools" id="mesaTools" hidden>
+            <button type="button" class="btn btn--borde btn--mini" id="btnMoverMesa">
+              <svg class="ico"><use href="#i-mover"/></svg> Mover mesa
+            </button>
+            <button type="button" class="btn btn--borde btn--mini" id="btnVerAbiertos">
+              Pedidos abiertos (<span id="cntAbiertos">0</span>)
+            </button>
+          </div>
+        </aside>
+
+        <div class="card-panel panel-catalogo">
+          <div class="cat-head">
+            <div class="cat-tabs" id="catTabs"></div>
+            <input class="input-busq" type="search" id="busqProd" placeholder="Buscar plato, sándwich, schop o trago…" autocomplete="off">
+          </div>
+          <div class="prod-grid" id="gridProductos"></div>
+        </div>
+
+        <aside class="card-panel panel-comanda" id="panelComanda">
+          <div class="panel-cab">
+            <div>
+              <h2>Comanda</h2>
+              <span class="comanda-mesa-lbl" id="mesaElegidaTxt">Elige una mesa</span>
+            </div>
+            <div class="comanda-cab-der">
+              <button class="link-mini" type="button" id="btnLimpiarCarrito">Limpiar</button>
+              <button class="btn-cerrar-mob" type="button" id="btnCerrarCarritoMob">✕</button>
+            </div>
+          </div>
+
+          <div class="carrito-lista" id="listaCarrito">
+            <p class="vacio">Toca una mesa y agrega platos o tragos para enviarlos directo a cocina y barra.</p>
+          </div>
+
+          <div class="notas-rapidas" id="notasRapidas">
+            <button type="button" data-nota="Sin mayo">Sin mayo</button>
+            <button type="button" data-nota="Sin cebolla">Sin cebolla</button>
+            <button type="button" data-nota="Bien cocido">Bien cocido</button>
+            <button type="button" data-nota="Con hielo">Con hielo</button>
+            <button type="button" data-nota="Para llevar">Para llevar</button>
+          </div>
+
+          <div class="comanda-pie">
+            <div class="comanda-tot">
+              <span>Subtotal comanda</span>
+              <strong id="carritoTotal">$0</strong>
+            </div>
+            <button class="btn btn--brasa btn--grande" type="button" id="btnEnviarComanda">Enviar a Cocina / Barra</button>
+          </div>
+        </aside>
+      </div>
+
+      <button class="fab-carrito" type="button" id="fabCarrito" hidden>
+        <span id="fabCarritoTxt">Ver comanda · 0 ítems</span>
+        <strong id="fabCarritoTot">$0</strong>
+      </button>
+    </section>
+
+    <!-- ========== 3. VISTA MONITOR TV COCINA / BARRA ========== -->
+    <section class="vista vista--tv" id="vistaCocina" hidden>
+      <div class="tv-header">
+        <div>
+          <h2 class="tv-titulo">Monitor en Vivo · Cocina &amp; Barra</h2>
+          <div class="tv-leyenda">
+            <span><i class="dot dot--ok"></i>Normal (&lt;12m)</span>
+            <span><i class="dot dot--warn"></i>Atención (12–20m)</span>
+            <span><i class="dot dot--crit"></i>Urgente (+20m)</span>
+            <span class="tv-priv"><svg class="ico"><use href="#i-candado"/></svg> Sin montos ni caja</span>
+          </div>
+        </div>
+        <div class="tv-acciones-top">
+          <div class="seg-ctrl" id="filtrosTv">
+            <button type="button" class="is-on" data-est="todo">Todo</button>
+            <button type="button" data-est="cocina">Cocina</button>
+            <button type="button" data-est="barra">Barra</button>
+          </div>
+          <button class="btn btn--borde" type="button" id="btnAgotadosTv">Agotados</button>
+          <button class="btn btn--borde" type="button" id="btnSonidoTv"><svg class="ico"><use href="#i-bell"/></svg> Timbre: ON</button>
+          <button class="btn btn--cobre" type="button" id="btnPantallaFull"><svg class="ico"><use href="#i-tv"/></svg> Pantalla completa</button>
+        </div>
+      </div>
+
+      <div class="kds-grid" id="gridCocina">
+        <p class="vacio-tv">Sin comandas pendientes. Los pedidos aparecerán aquí en tiempo real.</p>
+      </div>
+    </section>
+
+    <!-- ========== 4. VISTA CAJA (PRIVADA + PAGO DIVIDIDO) ========== -->
+    <section class="vista" id="vistaCaja" hidden>
+      <div class="aviso-priv">
+        <svg class="ico"><use href="#i-candado"/></svg>
+        <div><strong>Caja con privacidad activa:</strong> Cobra mesas (pago simple o dividido entre efectivo, Mercado Pago y transferencia). Los totales del turno solo los ve Administración.</div>
+      </div>
+
+      <div class="caja-layout">
+        <div class="card-panel">
+          <div class="panel-cab"><h2>Mesas por cobrar</h2></div>
+          <div class="mesas-abiertas" id="listaMesasCaja"></div>
+        </div>
+        <div class="card-panel" id="panelCobro">
+          <p class="vacio">Selecciona una mesa abierta a la izquierda para cobrar.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 5. VISTA BODEGA (PUERTA 2 — BODEGA Y ADMIN) ========== -->
+    <section class="vista" id="vistaBodega" hidden>
+      <div class="sec-bar">
+        <div>
+          <h2 class="sec-titulo">Bodega e Inventario</h2>
+          <p class="sec-sub">Compras, traspasos a mostrador, cuadre físico mensual, descuento por ventas y agotados</p>
+        </div>
+        <div class="sec-bar__ctrls">
+          <button class="btn btn--borde" type="button" id="btnAgotadosBodega">Agotados en Carta</button>
+          <button class="btn btn--cobre" type="button" id="btnNuevoInsumo">+ Nuevo insumo</button>
+        </div>
+      </div>
+
+      <div class="alerta-banner" id="bannerAlertas" hidden>
+        <div class="alerta-banner__in">
+          <svg class="ico"><use href="#i-alerta"/></svg>
+          <span id="bannerAlertasTxt"></span>
+        </div>
+        <button class="btn btn--wa" type="button" id="btnListaWa">Copiar lista de compras (WhatsApp)</button>
+      </div>
+
+      <div class="seg-ctrl bodega-filtros" id="filtrosBodega">
+        <button type="button" class="is-on" data-bf="todos">Todos</button>
+        <button type="button" data-bf="alertas">Solo Alertas (Amarillo / Rojo)</button>
+        <button type="button" data-bf="Barra">Barra / Bebidas / Licores</button>
+        <button type="button" data-bf="Cocina">Cocina / Carnes / Postres</button>
+      </div>
+
+      <div class="bodega-grid" id="gridBodega"></div>
+
+      <div class="card-panel bloque-sep">
+        <div class="panel-cab"><h2>Historial de movimientos y conteos físicos</h2></div>
+        <div class="movs-lista" id="listaMovs"></div>
+      </div>
+    </section>
+
+    <!-- ========== 6. VISTA ADMINISTRACIÓN (PUERTA 3 — SOLO DUEÑOS) ========== -->
+    <section class="vista" id="vistaAdmin" hidden>
+      <div class="sec-bar">
+        <div>
+          <h2 class="sec-titulo">Administración y Cierre de Caja</h2>
+          <p class="sec-sub">Turnos diarios, resumen mensual de ventas y bodega, reportes PDF/Excel, usuarios y auditoría</p>
+        </div>
+        <div class="sec-bar__ctrls">
+          <select class="input-fecha" id="selectTurno" aria-label="Seleccionar turno"></select>
+          <button class="btn btn--brasa" type="button" id="btnCerrarTurno">Cerrar Caja</button>
+          <button class="btn btn--ok" type="button" id="btnAbrirTurno" hidden>Abrir Turno</button>
+          <button class="btn btn--cobre" type="button" id="btnExportPdf"><svg class="ico"><use href="#i-doc"/></svg> PDF Turno</button>
+          <button class="btn btn--borde" type="button" id="btnExportExcel">Excel Turno</button>
+        </div>
+      </div>
+
+      <div class="turno-strip" id="turnoStrip"></div>
+
+      <div class="seg-ctrl admin-tabs" id="adminTabs">
+        <button type="button" class="is-on" data-atab="ventas">Turno Actual</button>
+        <button type="button" data-atab="mensual">Resumen Mensual</button>
+        <button type="button" data-atab="anulaciones">Anulaciones <span class="tab-cnt" id="cntAnulaciones">0</span></button>
+        <button type="button" data-atab="usuarios">Usuarios</button>
+      </div>
+
+      <!-- Sub-panel A: Turno actual -->
+      <div id="panelAdminVentas">
+        <div class="kpi-grid" id="kpiVentas"></div>
+
+        <div class="card-panel bloque-sep">
+          <div class="panel-cab"><h2>Distribución por método de pago</h2></div>
+          <div class="barras-pago" id="barrasPago"></div>
+        </div>
+
+        <div class="card-panel bloque-sep">
+          <div class="panel-cab"><h2>Detalle venta por venta (incluye pagos divididos)</h2></div>
+          <div class="tabla-wrap">
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Hora</th>
+                  <th>Mesa</th>
+                  <th>Mesero</th>
+                  <th>Método(s) de pago</th>
+                  <th>Detalle de productos</th>
+                  <th class="num">Total</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyVentas"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-panel B: Resumen Mensual (Ventas + Bodega del mes) -->
+      <div id="panelAdminMensual" hidden>
+        <div class="card-panel">
+          <div class="panel-cab">
+            <h2>Cierre Mensual · Ventas y Bodega</h2>
+            <div class="sec-bar__ctrls">
+              <input class="input-fecha" type="month" id="mesResumen" aria-label="Elegir mes">
+              <button class="btn btn--cobre btn--mini" type="button" id="btnPdfMes">PDF Mensual</button>
+              <button class="btn btn--borde btn--mini" type="button" id="btnExcelMes">Excel Mensual (.xls)</button>
+            </div>
+          </div>
+          <div class="kpi-grid" id="kpiMensual"></div>
+        </div>
+
+        <div class="card-panel bloque-sep">
+          <div class="panel-cab"><h2>Bodega del mes (Entradas, ventas, mermas y conteo físico)</h2></div>
+          <div class="tabla-wrap">
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th>Insumo</th>
+                  <th>Cat.</th>
+                  <th class="num">Actual (Bod/Most)</th>
+                  <th class="num">Compras</th>
+                  <th class="num">Ventas</th>
+                  <th class="num">Mermas</th>
+                  <th class="num">Ajuste conteo</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyBodegaMes"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-panel C: Auditoría de Anulaciones -->
+      <div id="panelAdminAnulaciones" hidden>
+        <div class="card-panel">
+          <div class="panel-cab">
+            <h2>Registro inmutable de ítems anulados</h2>
+            <span class="chip-priv">Queda quién anuló y por qué</span>
+          </div>
+          <div class="tabla-wrap">
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th>Fecha / Hora</th>
+                  <th>Mesa</th>
+                  <th>Producto</th>
+                  <th>Motivo obligatorio</th>
+                  <th>Usuario</th>
+                  <th class="num">Monto</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyAnulaciones"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-panel D: Usuarios y Accesos -->
+      <div id="panelAdminUsuarios" hidden>
+        <div class="card-panel">
+          <div class="panel-cab">
+            <h2>Credenciales del personal</h2>
+            <button class="btn btn--cobre btn--mini" type="button" id="btnNuevoUsuario">+ Nuevo trabajador</button>
+          </div>
+          <div class="tabla-wrap">
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Nombre</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyUsuarios"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Modal genérico -->
+<dialog class="modal" id="modalApp">
+  <form class="modal__form" id="formModal" method="dialog">
+    <div class="modal__head">
+      <h3 id="modalTitulo">Acción</h3>
+      <button type="button" class="modal__x" id="modalCerrar">✕</button>
+    </div>
+    <div class="modal__body" id="modalBody"></div>
+    <div class="modal__foot" id="modalFoot">
+      <button type="button" class="btn btn--borde" id="modalCancelar">Cancelar</button>
+      <button type="submit" class="btn btn--cobre" id="modalGuardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="js/supabase-config.js"></script>
+<script src="js/sb-client.js"></script>
+<script src="js/reportes.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

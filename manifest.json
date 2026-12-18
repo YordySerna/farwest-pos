@@ -1,0 +1,17 @@
+{
+  "name": "Far West · Control & Comandas",
+  "short_name": "Far West POS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#110E0C",
+  "theme_color": "#110E0C",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "images/craneo-claro.png",
+      "sizes": "420x364",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
