@@ -156,13 +156,27 @@
   var inputClave = $('#loginClave');
   var pinError = $('#pinError');
 
+  var ROLE_CARD_META = {
+    camila: { cls: 'role-accent--mesero', chip: 'Mesero / Salón' },
+    caja: { cls: 'role-accent--caja', chip: 'Caja Turno' },
+    bodega: { cls: 'role-accent--bodega', chip: 'Bodega e Inventario' },
+    cocina: { cls: 'role-accent--cocina', chip: 'Monitor Cocina / TV' },
+    dueno: { cls: 'role-accent--admin', chip: 'Dueños · Administración' }
+  };
+
   $('#quickUsers').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-pickusr]');
     if (!b) return;
-    inputUsuario.value = b.getAttribute('data-pickusr');
+    var usr = b.getAttribute('data-pickusr');
+    inputUsuario.value = usr;
     inputClave.value = '';
     inputClave.focus();
     pinError.hidden = true;
+    $$('#quickUsers .role-card').forEach(function (x) { x.classList.toggle('is-picked', x === b); });
+    var meta = ROLE_CARD_META[usr] || ROLE_CARD_META.dueno;
+    var card = $('#loginCard');
+    if (card) card.className = 'login-der ' + meta.cls;
+    if ($('#loginRoleChip')) $('#loginRoleChip').textContent = meta.chip;
   });
 
   $('#btnVerPass').addEventListener('click', function () {
@@ -213,12 +227,36 @@
     });
   }
 
+  function pintarPulsoHub(datos) {
+    var box = $('#hubPulso');
+    if (!box) return;
+    box.textContent = '';
+    function addChip(lbl, val, cls) {
+      var c = el('span', 'pulso-chip' + (cls ? (' ' + cls) : ''));
+      c.appendChild(document.createTextNode(lbl + ': '));
+      c.appendChild(el('strong', '', val));
+      box.appendChild(c);
+    }
+    if (datos.mesasActivas !== undefined) {
+      addChip('Mesas abiertas', String(datos.mesasActivas), datos.mesasActivas > 0 ? 'pulso-chip--cobre' : '');
+    }
+    if (datos.listos !== undefined && datos.listos > 0) {
+      addChip('Listos cocina', String(datos.listos), 'pulso-chip--ok');
+    }
+    if (datos.alertas !== undefined) {
+      addChip('Alertas bodega', String(datos.alertas), datos.alertas > 0 ? 'pulso-chip--warn' : 'pulso-chip--ok');
+    }
+    if (datos.turnoEstado) {
+      addChip('Caja', datos.turnoEstado, datos.turnoEstado === 'ABIERTO' ? 'pulso-chip--ok' : '');
+    }
+  }
+
   function pintarHub() {
     if (!usuarioActual) return;
     var rol = usuarioActual.rol;
     var p = permisosRol(rol);
     $('#hubSaludo').textContent = 'Hola, ' + usuarioActual.nombre;
-    $('#hubRolSub').textContent = 'Perfil activo: ' + (ROLES_TXT[rol] || rol) + ' · Seguridad activa en la nube (Supabase RLS).';
+    $('#hubRolSub').textContent = (ROLES_TXT[rol] || rol) + ' · Far West Bistro & Pub, Loncoche';
 
     var puedeServ = p.mesero || p.caja;
     $('#doorServicio').classList.toggle('is-locked', !puedeServ);
@@ -239,7 +277,32 @@
     $('#btnEntrarAdmin').disabled = !p.admin;
     $('#btnEntrarAdmin').hidden = !p.admin;
 
-    if (p.bodega) cargarBodega();
+    var pulso = {};
+    if (puedeServ) {
+      API.getMesas().then(function (d) {
+        mesasCache = d.mesas || [];
+        pulso.mesasActivas = mesasCache.filter(function (m) { return m.estado === 'ocupada'; }).length;
+        pulso.listos = mesasCache.filter(function (m) { return m.tiene_listo; }).length;
+        pintarPulsoHub(pulso);
+      }).catch(function () {});
+    }
+    if (p.bodega) {
+      API.getBodega().then(function (d) {
+        bodegaCache = d.insumos || [];
+        movsCache = d.movimientos || [];
+        actualizarBadgesBodega();
+        pulso.alertas = bodegaCache.filter(function (i) { return i.nivel === 'rojo' || i.nivel === 'amarillo'; }).length;
+        pintarPulsoHub(pulso);
+      }).catch(function () {});
+    }
+    if (p.admin) {
+      API.getTurnos().then(function (d) {
+        turnosCache = d.turnos || [];
+        var abierto = turnosCache.some(function (t) { return t.estado === 'abierto'; });
+        pulso.turnoEstado = abierto ? 'ABIERTO' : 'CERRADO';
+        pintarPulsoHub(pulso);
+      }).catch(function () {});
+    }
   }
 
   $('#vistaHub').addEventListener('click', function (e) {

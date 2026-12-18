@@ -41,6 +41,15 @@
   }
 
   function descargarBlob(contenido, mime, archivo) {
+    if (window.FarWestAndroid && typeof window.FarWestAndroid.saveFile === 'function') {
+      try {
+        var bytes = new TextEncoder().encode(contenido);
+        var bin = '';
+        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        window.FarWestAndroid.saveFile(archivo, mime, btoa(bin));
+        return;
+      } catch (e) {}
+    }
     var blob = new Blob([contenido], { type: mime });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
@@ -220,8 +229,12 @@
     bPrint.addEventListener('click', function () {
       var prevTit = document.title;
       document.title = tituloDoc;
-      window.print();
-      setTimeout(function () { document.title = prevTit; }, 500);
+      if (window.FarWestAndroid && typeof window.FarWestAndroid.printPage === 'function') {
+        window.FarWestAndroid.printPage(tituloDoc);
+      } else {
+        window.print();
+      }
+      setTimeout(function () { document.title = prevTit; }, 1200);
     });
     var bCerrar = el('button', 'btn btn--borde', '✕ Volver');
     bCerrar.type = 'button';

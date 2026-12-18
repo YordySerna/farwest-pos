@@ -38,69 +38,75 @@
   </defs>
 </svg>
 
-<!-- ================= 1. PANTALLA DE ACCESO NUBE (SUPABASE AUTH) ================= -->
+<!-- ================= 1. PANTALLA DE ACCESO NUBE ================= -->
 <section class="pantalla-login" id="vistaLogin" aria-label="Acceso Far West POS">
-  <img class="login-bg" src="images/fachada.jpg" alt="" aria-hidden="true">
+  <img class="login-bg" src="images/brasas.jpg" alt="" aria-hidden="true">
+  <img class="login-marca" src="images/craneo-claro.png" alt="" aria-hidden="true">
   <div class="login-velo" aria-hidden="true"></div>
 
   <div class="login-shell">
     <div class="login-izq">
       <div class="login-brand">
-        <img src="images/craneo-claro.png" width="84" height="73" alt="Far West">
+        <img src="images/craneo-claro.png" width="88" height="76" alt="Far West">
         <div>
-          <span class="login-tag">NUBE PRIVADA · LONCOCHE</span>
+          <span class="login-tag">FAR WEST BISTRO &amp; PUB · LONCOCHE</span>
           <h1>FAR WEST POS</h1>
-          <p>Comandas en vivo, monitor cocina HDMI, caja con pago dividido, bodega con conteo físico y cierres mensuales en PDF y Excel.</p>
+          <p>Gestión completa de salón, pantalla de cocina en vivo, caja privada, bodega y cierre diario y mensual.</p>
         </div>
       </div>
 
-      <div class="login-card-tv">
-        <div class="login-card-tv__ico"><svg class="ico"><use href="#i-nube"/></svg></div>
-        <div class="login-card-tv__txt">
-          <h2>Conectado a Supabase Cloud</h2>
-          <p>Funciona con Wi-Fi o 4G desde cualquier celular, tablet iMin o PC. Todos los roles están blindados en la base de datos (RLS).</p>
-        </div>
+      <div class="login-live-pill">
+        <span class="vivo__dot"></span>
+        <span>Sistema en línea · Sincronizado en tiempo real para PC, celular y tablets</span>
       </div>
 
       <div class="login-roles">
-        <p class="mini-lbl">Accesos rápidos de usuario (toca tu nombre y escribe tu clave)</p>
+        <p class="mini-lbl">Elige tu cargo para ingresar</p>
         <div class="roles-grid" id="quickUsers">
-          <button type="button" data-pickusr="camila">
+          <button type="button" class="role-card role--mesero" data-pickusr="camila">
             <span class="role-ico"><svg class="ico"><use href="#i-plato"/></svg></span>
-            <strong>Camila · Mesera</strong>
-            <small>Puerta 1 · Comandas</small>
+            <strong>Mesero / Salón</strong>
+            <small>Comandas y entrega</small>
           </button>
-          <button type="button" data-pickusr="caja">
+          <button type="button" class="role-card role--caja" data-pickusr="caja">
             <span class="role-ico"><svg class="ico"><use href="#i-caja"/></svg></span>
             <strong>Caja Turno</strong>
-            <small>Puerta 1 · Cobros privados</small>
+            <small>Cobros y pago dividido</small>
           </button>
-          <button type="button" data-pickusr="bodega">
+          <button type="button" class="role-card role--bodega" data-pickusr="bodega">
             <span class="role-ico"><svg class="ico"><use href="#i-bodega"/></svg></span>
             <strong>Bodega</strong>
-            <small>Puerta 2 · Stock y alertas</small>
+            <small>Stock, alertas y conteo</small>
           </button>
-          <button type="button" data-pickusr="dueno">
+          <button type="button" class="role-card role--cocina" data-pickusr="cocina">
+            <span class="role-ico"><svg class="ico"><use href="#i-fuego"/></svg></span>
+            <strong>Cocina / TV</strong>
+            <small>Monitor de pedidos</small>
+          </button>
+          <button type="button" class="role-card role--admin is-picked" data-pickusr="dueno">
             <span class="role-ico"><svg class="ico"><use href="#i-candado"/></svg></span>
             <strong>Dueños · Admin</strong>
-            <small>3 Puertas · Cierre y PDF/Excel</small>
+            <small>Ventas, cierres y PDF</small>
           </button>
         </div>
       </div>
     </div>
 
-    <div class="login-der">
-      <p class="pin-tit">Ingreso con credencial</p>
+    <div class="login-der role-accent--admin" id="loginCard">
+      <div class="login-der__head">
+        <span class="login-role-chip" id="loginRoleChip">Dueños · Administración</span>
+        <p class="pin-tit">Iniciar sesión</p>
+      </div>
       <form class="login-form" id="formLogin">
         <label class="campo-lbl" for="loginUsuario">
-          <span>Usuario (o correo completo)</span>
+          <span>Usuario</span>
           <input type="text" id="loginUsuario" value="dueno" placeholder="ej: dueno, camila, caja, bodega" autocomplete="username" autocapitalize="none" required>
         </label>
 
         <label class="campo-lbl" for="loginClave">
           <span>Clave personal</span>
           <div class="pass-wrap">
-            <input type="password" id="loginClave" placeholder="Tu contraseña (mín. 6 caracteres)" autocomplete="current-password" required>
+            <input type="password" id="loginClave" placeholder="Ingresa tu clave" autocomplete="current-password" required>
             <button type="button" class="btn-ver-pass" id="btnVerPass" aria-label="Mostrar u ocultar clave">Ver</button>
           </div>
         </label>
@@ -108,7 +114,7 @@
         <p class="pin-error" id="pinError" hidden></p>
         <button class="btn btn--cobre btn--grande" type="submit" id="btnEntrarLogin">Entrar al sistema</button>
       </form>
-      <p class="login-hint">Para TV Cocina por HDMI: entra con tu usuario o una cuenta rol <strong>cocina</strong> y presiona <strong>Pantalla completa</strong>.</p>
+      <p class="login-hint">Acceso privado por cargo · Cada trabajador ve únicamente su área asignada.</p>
     </div>
   </div>
 </section>
@@ -166,54 +172,77 @@
 
     <!-- ========== 0. MENÚ PRINCIPAL DE 3 PUERTAS (HUB) ========== -->
     <section class="vista vista--hub" id="vistaHub" hidden>
-      <div class="hub-head">
-        <div>
-          <span class="login-tag">MENÚ PRINCIPAL · 3 PUERTAS</span>
-          <h2 class="sec-titulo" id="hubSaludo">Bienvenido</h2>
-          <p class="sec-sub" id="hubRolSub">Selecciona el área de trabajo habilitada para tu cuenta.</p>
+      <div class="hub-hero">
+        <img class="hub-hero__bg" src="images/fachada.jpg" alt="" aria-hidden="true">
+        <img class="hub-hero__marca" src="images/craneo-claro.png" alt="" aria-hidden="true">
+        <div class="hub-hero__velo" aria-hidden="true"></div>
+        <div class="hub-hero__content">
+          <div class="hub-head">
+            <div>
+              <span class="login-tag">PANEL CENTRAL · FAR WEST LONCOCHE</span>
+              <h2 class="sec-titulo" id="hubSaludo">Bienvenido</h2>
+              <p class="sec-sub" id="hubRolSub">Selecciona el área de trabajo habilitada para tu cuenta.</p>
+            </div>
+            <div class="hub-pulso" id="hubPulso"></div>
+          </div>
         </div>
       </div>
 
       <div class="hub-grid">
-        <article class="hub-door" id="doorServicio">
-          <div class="hub-door__top">
-            <span class="hub-door__ico"><svg class="ico"><use href="#i-plato"/></svg></span>
-            <span class="hub-door__num">PUERTA 01</span>
+        <article class="hub-door hub-door--serv" id="doorServicio">
+          <div class="hub-door__banner">
+            <img src="images/parrilla.jpg" alt="" aria-hidden="true">
+            <span class="hub-door__num">PUERTA 01 · SALÓN Y CAJA</span>
             <span class="hub-door__lock" id="lockServicio" hidden><svg class="ico"><use href="#i-candado"/></svg> Bloqueada</span>
           </div>
-          <h3>Servicio / Operación</h3>
-          <p>Comandas con foto, cambio de mesa, monitor cocina/barra en vivo y caja privada con pago dividido.</p>
-          <div class="hub-door__actions" id="hubAccionesServicio">
-            <button type="button" class="btn btn--cobre" data-go="mesero">Mesero</button>
-            <button type="button" class="btn btn--borde" data-go="cocina">Cocina / TV</button>
-            <button type="button" class="btn btn--borde" data-go="caja">Caja</button>
+          <div class="hub-door__body">
+            <div class="hub-door__top">
+              <span class="hub-door__ico"><svg class="ico"><use href="#i-plato"/></svg></span>
+              <h3>Servicio / Operación</h3>
+            </div>
+            <p>Comandas con foto, cambio de mesa, monitor cocina/barra en vivo y caja privada con pago dividido.</p>
+            <div class="hub-door__actions" id="hubAccionesServicio">
+              <button type="button" class="btn btn--cobre" data-go="mesero">Mesero</button>
+              <button type="button" class="btn btn--ok-soft" data-go="cocina">Cocina / TV</button>
+              <button type="button" class="btn btn--caja-soft" data-go="caja">Caja</button>
+            </div>
           </div>
         </article>
 
-        <article class="hub-door" id="doorBodega">
-          <div class="hub-door__top">
-            <span class="hub-door__ico hub-door__ico--warn"><svg class="ico"><use href="#i-bodega"/></svg></span>
-            <span class="hub-door__num">PUERTA 02</span>
+        <article class="hub-door hub-door--bod" id="doorBodega">
+          <div class="hub-door__banner">
+            <img src="images/schop.jpg" alt="" aria-hidden="true">
+            <span class="hub-door__num">PUERTA 02 · INVENTARIO</span>
             <span class="hub-door__badge" id="hubBodegaBadge" hidden>0 alertas</span>
             <span class="hub-door__lock" id="lockBodega" hidden><svg class="ico"><use href="#i-candado"/></svg> Solo Bodega / Dueños</span>
           </div>
-          <h3>Bodega e Inventario</h3>
-          <p>Stock en bodega y mostrador, alertas amarillas/rojas, cuadre físico mensual, lista WhatsApp y agotados.</p>
-          <div class="hub-door__actions">
-            <button type="button" class="btn btn--cobre" id="btnEntrarBodega" data-go="bodega">Entrar a Bodega</button>
+          <div class="hub-door__body">
+            <div class="hub-door__top">
+              <span class="hub-door__ico hub-door__ico--warn"><svg class="ico"><use href="#i-bodega"/></svg></span>
+              <h3>Bodega e Inventario</h3>
+            </div>
+            <p>Stock por unidades, paquetes y botellas, alertas amarillas/rojas, cuadre físico mensual, lista WhatsApp y agotados.</p>
+            <div class="hub-door__actions">
+              <button type="button" class="btn btn--warn" id="btnEntrarBodega" data-go="bodega">Entrar a Bodega</button>
+            </div>
           </div>
         </article>
 
-        <article class="hub-door" id="doorAdmin">
-          <div class="hub-door__top">
-            <span class="hub-door__ico hub-door__ico--priv"><svg class="ico"><use href="#i-candado"/></svg></span>
-            <span class="hub-door__num">PUERTA 03</span>
+        <article class="hub-door hub-door--adm" id="doorAdmin">
+          <div class="hub-door__banner">
+            <img src="images/brasas.jpg" alt="" aria-hidden="true">
+            <span class="hub-door__num">PUERTA 03 · PRIVADO DUEÑOS</span>
             <span class="hub-door__lock" id="lockAdmin" hidden><svg class="ico"><use href="#i-candado"/></svg> Exclusivo Dueños</span>
           </div>
-          <h3>Administración</h3>
-          <p>Cierre diario por turno, resumen mensual (ventas + bodega), reportes PDF/Excel, usuarios y auditoría.</p>
-          <div class="hub-door__actions">
-            <button type="button" class="btn btn--brasa" id="btnEntrarAdmin" data-go="admin">Entrar a Administración</button>
+          <div class="hub-door__body">
+            <div class="hub-door__top">
+              <span class="hub-door__ico hub-door__ico--priv"><svg class="ico"><use href="#i-candado"/></svg></span>
+              <h3>Administración</h3>
+            </div>
+            <p>Cierre diario por turno, resumen mensual de ventas y bodega, reportes PDF/Excel, personal y auditoría.</p>
+            <div class="hub-door__actions">
+              <button type="button" class="btn btn--brasa" id="btnEntrarAdmin" data-go="admin">Entrar a Administración</button>
+            </div>
           </div>
         </article>
       </div>
