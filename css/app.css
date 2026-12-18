@@ -910,3 +910,67 @@ img { max-width: 100%; height: auto; display: block; }
 
 .toasts { position: fixed; left: 50%; bottom: 18px; translate: -50% 0; z-index: 200; display: flex; flex-direction: column; gap: 8px; width: min(92vw, 390px); pointer-events: none; }
 .toast { padding: 12px 16px; border-radius: var(--r-sm); background: #231C17; border: 1px solid var(--cobre); color: var(--txt); font-size: 13.5px; font-weight: 700; text-align: center; box-shadow: var(--shadow); }
+
+/* ============================================================
+   VISTA PREVIA DE REPORTE PDF + REGLAS DE IMPRESIÓN (@media print)
+   ============================================================ */
+.hoja-print {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  overflow-y: auto;
+  background: rgba(10, 8, 7, .92);
+  padding: clamp(12px, 2.5vw, 28px);
+}
+.hoja-print__bar {
+  max-width: 960px;
+  margin: 0 auto 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--bg-2);
+  border: 1px solid var(--line-hi);
+}
+.hoja-print__bar span { font-size: 13px; color: var(--muted); }
+.hoja-print__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.hoja-papel {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #FFFFFF;
+  color: #18130F;
+  padding: clamp(20px, 3vw, 34px);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.hp-top {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px;
+  border-bottom: 2px solid #18130F; padding-bottom: 12px; margin-bottom: 18px;
+}
+.hp-top h1 { font-family: var(--f-disp); font-weight: 400; font-size: 24px; color: #18130F; line-height: 1.1; }
+.hp-top small { display: block; color: #5A4F45; margin-top: 4px; font-size: 12px; }
+.hp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 18px; }
+.hp-box { border: 1px solid #D6CEC2; border-radius: 6px; padding: 14px; }
+.hp-box h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #A83619; margin-bottom: 8px; }
+.hp-box p { margin-bottom: 4px; color: #18130F; }
+.hp-sec-tit { margin: 18px 0 8px; font-size: 13.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #18130F; }
+.hp-tabla-wrap { overflow-x: auto; }
+.hp-tabla { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.hp-tabla th, .hp-tabla td { padding: 7px 8px; border-bottom: 1px solid #E2DBD0; text-align: left; vertical-align: top; color: #18130F; }
+.hp-tabla th { background: #F4EFE8; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.hp-tabla .r { text-align: right; font-family: var(--f-mono); white-space: nowrap; }
+.hp-tabla .c { text-align: center; }
+.hp-tabla tr.hp-tot td { font-weight: 700; border-top: 2px solid #18130F; background: #F4EFE8; }
+
+@media print {
+  html, body { background: #FFFFFF !important; color: #18130F !important; }
+  .pantalla-login, .app-shell, .toasts, .modal, .hoja-print__bar { display: none !important; }
+  .hoja-print { position: static !important; inset: auto !important; overflow: visible !important; background: #FFFFFF !important; padding: 0 !important; }
+  .hoja-papel { max-width: 100% !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }
+}

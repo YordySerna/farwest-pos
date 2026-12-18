@@ -1602,16 +1602,22 @@
   });
 
   $('#btnExportPdf').addEventListener('click', function () {
-    if (resumenActual) REP.pdfTurno(resumenActual);
+    if (resumenActual) { REP.pdfTurno(resumenActual); return; }
+    API.getResumenTurno(turnoSelId).then(function (d) { resumenActual = d; REP.pdfTurno(d); }).catch(manejarErrorRed);
   });
   $('#btnExportExcel').addEventListener('click', function () {
-    if (resumenActual) REP.excelTurno(resumenActual);
+    if (resumenActual) { REP.excelTurno(resumenActual); return; }
+    API.getResumenTurno(turnoSelId).then(function (d) { resumenActual = d; REP.excelTurno(d); }).catch(manejarErrorRed);
   });
   $('#btnPdfMes').addEventListener('click', function () {
-    if (resumenMensualActual) REP.pdfMensual(resumenMensualActual);
+    if (resumenMensualActual) { REP.pdfMensual(resumenMensualActual); return; }
+    var parts = ($('#mesResumen').value || mesDef).split('-');
+    API.getResumenMensual(parseInt(parts[0], 10), parseInt(parts[1], 10)).then(function (d) { resumenMensualActual = d; REP.pdfMensual(d); }).catch(manejarErrorRed);
   });
   $('#btnExcelMes').addEventListener('click', function () {
-    if (resumenMensualActual) REP.excelMensual(resumenMensualActual);
+    if (resumenMensualActual) { REP.excelMensual(resumenMensualActual); return; }
+    var parts = ($('#mesResumen').value || mesDef).split('-');
+    API.getResumenMensual(parseInt(parts[0], 10), parseInt(parts[1], 10)).then(function (d) { resumenMensualActual = d; REP.excelMensual(d); }).catch(manejarErrorRed);
   });
 
   /* ---------- Gestión de usuarios ---------- */

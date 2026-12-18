@@ -1,6 +1,6 @@
 /* ============================================================
-   FAR WEST POS — Generador de Excel (.xls) y Reporte PDF local
-   (100% en el navegador, sin servidor ni librerías externas)
+   FAR WEST POS — Generador de Excel (.xls) y Vista PDF nativa
+   (100% en el navegador, compatible con CSP estricta, 0 librerías)
    ============================================================ */
 (function () {
   'use strict';
@@ -16,6 +16,13 @@
     '', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
     'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
   ];
+
+  function el(tag, cls, txt) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt !== undefined && txt !== null) n.textContent = String(txt);
+    return n;
+  }
 
   function esc(s) {
     return String(s === undefined || s === null ? '' : s)
@@ -47,13 +54,7 @@
     }, 1000);
   }
 
-  function abrirHtmlImprimible(htmlDoc) {
-    var blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
-    var url = URL.createObjectURL(blob);
-    window.open(url, '_blank');
-    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-  }
-
+  /* ==================== EXCEL (.xls SpreadsheetML) ==================== */
   function envolverWorkbook(hojas) {
     var xmlHojas = hojas.map(function (h) {
       return '<Worksheet ss:Name="' + esc(h.nombre) + '"><Table>' + h.filas.join('') + '</Table></Worksheet>';
@@ -175,101 +176,201 @@
     descargarBlob(xml, 'application/vnd.ms-excel;charset=utf-8', 'farwest-mensual-' + res.anio + '-' + mm + '.xls');
   }
 
-  var CSS_PRINT = ''
-    + '*{box-sizing:border-box;margin:0;padding:0}'
-    + 'body{font-family:system-ui,-apple-system,sans-serif;color:#18130F;background:#fff;padding:28px;max-width:980px;margin:auto;font-size:13px;line-height:1.45}'
-    + '.top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #18130F;padding-bottom:14px;margin-bottom:18px}'
-    + '.top h1{font-size:21px;letter-spacing:.04em}.top small{display:block;color:#5A4F45;margin-top:3px}'
-    + '.btn-print{padding:10px 18px;background:#18130F;color:#fff;border:none;border-radius:4px;font-weight:700;cursor:pointer}'
-    + '.resumen{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px}'
-    + '.box{border:1px solid #D6CEC2;padding:14px;border-radius:4px}'
-    + '.box h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:#A83619;margin-bottom:8px}'
-    + 'table{width:100%;border-collapse:collapse;margin-top:8px}'
-    + 'th,td{padding:7px 8px;border-bottom:1px solid #E2DBD0;text-align:left;vertical-align:top}'
-    + 'th{background:#F4EFE8;font-size:11px;text-transform:uppercase}'
-    + '.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.c{text-align:center}'
-    + '.tot td{font-weight:700;border-top:2px solid #18130F;background:#F4EFE8}'
-    + 'h3{margin:20px 0 8px;font-size:14px;text-transform:uppercase;color:#18130F}'
-    + '@media print{.no-print{display:none}body{padding:0}}';
+  /* ==================== REPORTE PDF IN-PAGE (100% CSP CLEAN) ==================== */
+  function construirTabla(headers, filas, colClasses) {
+    var wrap = el('div', 'hp-tabla-wrap');
+    var tb = el('table', 'hp-tabla');
+    var thead = el('thead');
+    var trh = el('tr');
+    headers.forEach(function (h, i) {
+      trh.appendChild(el('th', (colClasses && colClasses[i]) || '', h));
+    });
+    thead.appendChild(trh);
+    tb.appendChild(thead);
 
-  function tablaVentasHtml(ventas) {
-    if (!ventas || !ventas.length) return '<tr><td colspan="7">Sin ventas registradas.</td></tr>';
+    var tbody = el('tbody');
+    filas.forEach(function (fila) {
+      var tr = el('tr', fila.cls || '');
+      if (fila.vacio) {
+        var td0 = el('td', '', fila.vacio);
+        td0.colSpan = headers.length;
+        tr.appendChild(td0);
+      } else {
+        fila.celdas.forEach(function (val, i) {
+          tr.appendChild(el('td', (colClasses && colClasses[i]) || '', val));
+        });
+      }
+      tbody.appendChild(tr);
+    });
+    tb.appendChild(tbody);
+    wrap.appendChild(tb);
+    return wrap;
+  }
+
+  function mostrarHojaPdf(tituloDoc, construirContenido) {
+    var cont = document.getElementById('hojaImpresion');
+    if (!cont) return;
+    cont.textContent = '';
+
+    var bar = el('div', 'hoja-print__bar');
+    bar.appendChild(el('span', '', 'Vista previa lista para imprimir o elegir "Guardar como PDF"'));
+    var btns = el('div', 'hoja-print__btns');
+    var bPrint = el('button', 'btn btn--cobre', 'Guardar / Imprimir PDF');
+    bPrint.type = 'button';
+    bPrint.addEventListener('click', function () {
+      var prevTit = document.title;
+      document.title = tituloDoc;
+      window.print();
+      setTimeout(function () { document.title = prevTit; }, 500);
+    });
+    var bCerrar = el('button', 'btn btn--borde', '✕ Volver');
+    bCerrar.type = 'button';
+    bCerrar.addEventListener('click', function () { cont.hidden = true; });
+    btns.appendChild(bPrint);
+    btns.appendChild(bCerrar);
+    bar.appendChild(btns);
+    cont.appendChild(bar);
+
+    var papel = el('article', 'hoja-papel');
+    construirContenido(papel);
+    cont.appendChild(papel);
+
+    cont.hidden = false;
+    cont.scrollTop = 0;
+  }
+
+  function filasMetodos(pm, totalCant, totalMonto, labelTotal) {
+    var rows = ['efectivo', 'mp_debito', 'mp_credito', 'transferencia'].map(function (k) {
+      var r = (pm && pm[k]) || { cantidad: 0, total: 0 };
+      return { celdas: [ETIQ[k], String(r.cantidad), clp(r.total)] };
+    });
+    rows.push({ cls: 'hp-tot', celdas: [labelTotal, String(totalCant || 0), clp(totalMonto || 0)] });
+    return rows;
+  }
+
+  function filasVentasPdf(ventas) {
+    if (!ventas || !ventas.length) return [{ vacio: 'Sin ventas registradas en este período.' }];
     return ventas.map(function (v) {
       var pTxt = (v.pagos || []).map(function (p) { return (ETIQ[p.metodo] || p.metodo) + ' ' + clp(p.monto); }).join(' + ');
       var dTxt = (v.items || []).map(function (i) { return i.cantidad + 'x ' + i.nombre; }).join(' · ');
-      return '<tr><td>#' + v.id + '</td><td>' + esc((v.fecha ? v.fecha + ' ' : '') + (v.hora || '')) + '</td><td>' + esc(v.mesa)
-        + '</td><td>' + esc(v.mesero) + '</td><td>' + esc(pTxt) + '</td><td>' + esc(dTxt)
-        + '</td><td class="r"><strong>' + clp(v.total) + '</strong></td></tr>';
-    }).join('');
+      return {
+        celdas: ['#' + v.id, (v.fecha ? v.fecha + ' ' : '') + (v.hora || ''), v.mesa || '', v.mesero || '', pTxt, dTxt, clp(v.total)]
+      };
+    });
   }
 
-  function tablaAnulHtml(anuls) {
-    if (!anuls || !anuls.length) return '<tr><td colspan="6">Sin anulaciones registradas.</td></tr>';
+  function filasAnulPdf(anuls) {
+    if (!anuls || !anuls.length) return [{ vacio: 'Sin anulaciones registradas.' }];
     return anuls.map(function (a) {
-      return '<tr><td>' + esc(String(a.creado_en || '').replace('T', ' ')) + '</td><td>' + esc(a.mesa)
-        + '</td><td>' + a.cantidad + 'x ' + esc(a.producto) + '</td><td>' + esc(a.motivo)
-        + '</td><td>' + esc(a.usuario) + '</td><td class="r">' + clp(a.monto_perdido) + '</td></tr>';
-    }).join('');
+      return {
+        celdas: [
+          String(a.creado_en || '').replace('T', ' '),
+          a.mesa || '',
+          a.cantidad + 'x ' + (a.producto || ''),
+          a.motivo || '',
+          a.usuario || '',
+          clp(a.monto_perdido)
+        ]
+      };
+    });
   }
 
   function pdfTurno(res) {
     var t = res.turno;
     var pm = res.por_metodo || {};
-    var fM = ['efectivo', 'mp_debito', 'mp_credito', 'transferencia'].map(function (k) {
-      var r = pm[k] || { cantidad: 0, total: 0 };
-      return '<tr><td>' + esc(ETIQ[k]) + '</td><td class="c">' + r.cantidad + '</td><td class="r">' + clp(r.total) + '</td></tr>';
-    }).join('');
-    var cuadreExtra = '';
-    if (t.efectivo_contado !== null && t.efectivo_contado !== undefined) {
-      cuadreExtra = '<p><strong>Efectivo contado:</strong> ' + clp(t.efectivo_contado) + ' · <strong>Diferencia:</strong> ' + clp(t.diferencia) + '</p>';
-      if (t.nota_cierre) cuadreExtra += '<p><strong>Observación:</strong> ' + esc(t.nota_cierre) + '</p>';
-    }
-    var doc = '<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8">'
-      + '<title>Cierre de Caja · ' + esc(t.nombre) + ' · Far West</title><style>' + CSS_PRINT + '</style></head><body>'
-      + '<div class="top"><div><h1>FAR WEST LONCOCHE · CIERRE DE CAJA</h1>'
-      + '<small>' + esc(t.nombre) + ' · Estado: ' + esc(String(t.estado || '').toUpperCase()) + ' · Abierto: ' + esc(String(t.abierto_en || '').replace('T', ' ')) + '</small></div>'
-      + '<button class="btn-print no-print" onclick="window.print()">Guardar / Imprimir PDF</button></div>'
-      + '<div class="resumen">'
-      + '<div class="box"><h2>Desglose por método de pago</h2><table><thead><tr><th>Método</th><th class="c">Cant.</th><th class="r">Total</th></tr></thead>'
-      + '<tbody>' + fM + '<tr class="tot"><td>TOTAL VENTAS</td><td class="c">' + (res.cantidad_ventas || 0) + '</td><td class="r">' + clp(res.total_dia || 0) + '</td></tr></tbody></table></div>'
-      + '<div class="box"><h2>Cuadre de caja (Efectivo)</h2>'
-      + '<p><strong>Fondo inicial:</strong> ' + clp(t.fondo_inicial) + '</p>'
-      + '<p><strong>Ventas en efectivo:</strong> ' + clp((pm.efectivo && pm.efectivo.total) || 0) + '</p>'
-      + '<p><strong>Efectivo esperado:</strong> ' + clp(res.efectivo_esperado) + '</p>'
-      + '<p><strong>Propinas registradas:</strong> ' + clp(res.total_propinas) + '</p>' + cuadreExtra + '</div></div>'
-      + '<h3>Detalle venta por venta</h3><table><thead><tr><th>#</th><th>Fecha/Hora</th><th>Mesa</th><th>Mesero</th><th>Método(s)</th><th>Detalle</th><th class="r">Total</th></tr></thead><tbody>'
-      + tablaVentasHtml(res.ventas) + '</tbody></table>'
-      + '<h3>Auditoría de anulaciones</h3><table><thead><tr><th>Fecha/Hora</th><th>Mesa</th><th>Producto</th><th>Motivo</th><th>Usuario</th><th class="r">Monto</th></tr></thead><tbody>'
-      + tablaAnulHtml(res.anulaciones) + '</tbody></table></body></html>';
-    abrirHtmlImprimible(doc);
+    mostrarHojaPdf('Cierre-Caja-' + t.nombre + '-FarWest', function (papel) {
+      var top = el('div', 'hp-top');
+      var izq = el('div');
+      izq.appendChild(el('h1', '', 'FAR WEST LONCOCHE · CIERRE DE CAJA'));
+      izq.appendChild(el('small', '', t.nombre + ' · Estado: ' + String(t.estado || '').toUpperCase() + ' · Abierto: ' + String(t.abierto_en || '').replace('T', ' ')));
+      top.appendChild(izq);
+      top.appendChild(el('small', '', 'Emitido: ' + new Date().toLocaleString('es-CL')));
+      papel.appendChild(top);
+
+      var grid = el('div', 'hp-grid');
+      var b1 = el('div', 'hp-box');
+      b1.appendChild(el('h2', '', 'Desglose por método de pago'));
+      b1.appendChild(construirTabla(['Método', 'Cant.', 'Total'], filasMetodos(pm, res.cantidad_ventas, res.total_dia, 'TOTAL VENTAS'), ['', 'c', 'r']));
+      grid.appendChild(b1);
+
+      var b2 = el('div', 'hp-box');
+      b2.appendChild(el('h2', '', 'Cuadre de caja (Efectivo)'));
+      b2.appendChild(el('p', '', 'Fondo inicial: ' + clp(t.fondo_inicial)));
+      b2.appendChild(el('p', '', 'Ventas en efectivo: ' + clp((pm.efectivo && pm.efectivo.total) || 0)));
+      b2.appendChild(el('p', '', 'Efectivo esperado en caja: ' + clp(res.efectivo_esperado)));
+      b2.appendChild(el('p', '', 'Propinas registradas: ' + clp(res.total_propinas)));
+      if (t.efectivo_contado !== null && t.efectivo_contado !== undefined) {
+        b2.appendChild(el('p', '', 'Efectivo contado real: ' + clp(t.efectivo_contado)));
+        b2.appendChild(el('p', '', 'Diferencia: ' + clp(t.diferencia)));
+        if (t.nota_cierre) b2.appendChild(el('p', '', 'Observación: ' + t.nota_cierre));
+      }
+      grid.appendChild(b2);
+      papel.appendChild(grid);
+
+      papel.appendChild(el('h3', 'hp-sec-tit', 'Detalle venta por venta'));
+      papel.appendChild(construirTabla(
+        ['#', 'Fecha / Hora', 'Mesa', 'Mesero', 'Método(s)', 'Detalle', 'Total'],
+        filasVentasPdf(res.ventas),
+        ['', '', '', '', '', '', 'r']
+      ));
+
+      papel.appendChild(el('h3', 'hp-sec-tit', 'Auditoría de anulaciones'));
+      papel.appendChild(construirTabla(
+        ['Fecha / Hora', 'Mesa', 'Producto', 'Motivo', 'Usuario', 'Monto'],
+        filasAnulPdf(res.anulaciones),
+        ['', '', '', '', '', 'r']
+      ));
+    });
   }
 
   function pdfMensual(res) {
     var pm = res.por_metodo || {};
     var titMes = (MESES[res.mes] || res.mes) + ' ' + res.anio;
-    var fM = ['efectivo', 'mp_debito', 'mp_credito', 'transferencia'].map(function (k) {
-      var r = pm[k] || { cantidad: 0, total: 0 };
-      return '<tr><td>' + esc(ETIQ[k]) + '</td><td class="c">' + r.cantidad + '</td><td class="r">' + clp(r.total) + '</td></tr>';
-    }).join('');
-    var fBod = (res.bodega_mes || []).map(function (b) {
-      return '<tr><td>' + esc(b.insumo) + '</td><td>' + esc(b.categoria) + '</td><td class="r">' + b.stock_bodega + ' / ' + b.stock_mostrador + ' ' + esc(b.unidad)
-        + '</td><td class="r">+' + b.compras + '</td><td class="r">-' + b.ventas_consumo + '</td><td class="r">-' + b.mermas + '</td><td class="r">' + b.ajustes_conteo + '</td></tr>';
-    }).join('') || '<tr><td colspan="7">Sin movimientos en el mes.</td></tr>';
+    mostrarHojaPdf('Resumen-Mensual-' + titMes + '-FarWest', function (papel) {
+      var top = el('div', 'hp-top');
+      var izq = el('div');
+      izq.appendChild(el('h1', '', 'FAR WEST LONCOCHE · RESUMEN MENSUAL'));
+      izq.appendChild(el('small', '', 'Período: ' + titMes + ' · Ventas: ' + (res.cantidad_ventas || 0) + ' · Total: ' + clp(res.total_mes || 0)));
+      top.appendChild(izq);
+      top.appendChild(el('small', '', 'Emitido: ' + new Date().toLocaleString('es-CL')));
+      papel.appendChild(top);
 
-    var doc = '<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8">'
-      + '<title>Resumen Mensual · ' + esc(titMes) + ' · Far West</title><style>' + CSS_PRINT + '</style></head><body>'
-      + '<div class="top"><div><h1>FAR WEST LONCOCHE · RESUMEN MENSUAL</h1>'
-      + '<small>Período: ' + esc(titMes) + ' · Ventas: ' + (res.cantidad_ventas || 0) + ' · Total: ' + clp(res.total_mes || 0) + '</small></div>'
-      + '<button class="btn-print no-print" onclick="window.print()">Guardar / Imprimir PDF</button></div>'
-      + '<div class="box"><h2>Totales del mes por método de pago</h2><table><thead><tr><th>Método</th><th class="c">Cant.</th><th class="r">Total</th></tr></thead>'
-      + '<tbody>' + fM + '<tr class="tot"><td>TOTAL MES</td><td class="c">' + (res.cantidad_ventas || 0) + '</td><td class="r">' + clp(res.total_mes || 0) + '</td></tr></tbody></table></div>'
-      + '<h3>Movimiento de Bodega del Mes</h3><table><thead><tr><th>Insumo</th><th>Cat.</th><th class="r">Actual (Bod/Most)</th><th class="r">Compras</th><th class="r">Ventas</th><th class="r">Mermas</th><th class="r">Conteo físico</th></tr></thead><tbody>'
-      + fBod + '</tbody></table>'
-      + '<h3>Detalle de Ventas del Mes</h3><table><thead><tr><th>#</th><th>Fecha/Hora</th><th>Mesa</th><th>Mesero</th><th>Método(s)</th><th>Detalle</th><th class="r">Total</th></tr></thead><tbody>'
-      + tablaVentasHtml(res.ventas) + '</tbody></table>'
-      + '<h3>Anulaciones del Mes</h3><table><thead><tr><th>Fecha/Hora</th><th>Mesa</th><th>Producto</th><th>Motivo</th><th>Usuario</th><th class="r">Monto</th></tr></thead><tbody>'
-      + tablaAnulHtml(res.anulaciones) + '</tbody></table></body></html>';
-    abrirHtmlImprimible(doc);
+      var b1 = el('div', 'hp-box');
+      b1.appendChild(el('h2', '', 'Totales del mes por método de pago'));
+      b1.appendChild(construirTabla(['Método', 'Cant.', 'Total'], filasMetodos(pm, res.cantidad_ventas, res.total_mes, 'TOTAL MES'), ['', 'c', 'r']));
+      papel.appendChild(b1);
+
+      papel.appendChild(el('h3', 'hp-sec-tit', 'Movimiento de Bodega del Mes'));
+      var fBod = (res.bodega_mes || []).map(function (b) {
+        return {
+          celdas: [
+            b.insumo, b.categoria,
+            b.stock_bodega + ' / ' + b.stock_mostrador + ' ' + b.unidad,
+            '+' + b.compras, '-' + b.ventas_consumo, '-' + b.mermas,
+            (b.ajustes_conteo > 0 ? '+' : '') + b.ajustes_conteo
+          ]
+        };
+      });
+      papel.appendChild(construirTabla(
+        ['Insumo', 'Cat.', 'Actual (Bod/Most)', 'Compras', 'Ventas', 'Mermas', 'Conteo físico'],
+        fBod.length ? fBod : [{ vacio: 'Sin movimientos en este mes.' }],
+        ['', '', 'r', 'r', 'r', 'r', 'r']
+      ));
+
+      papel.appendChild(el('h3', 'hp-sec-tit', 'Detalle de Ventas del Mes'));
+      papel.appendChild(construirTabla(
+        ['#', 'Fecha / Hora', 'Mesa', 'Mesero', 'Método(s)', 'Detalle', 'Total'],
+        filasVentasPdf(res.ventas),
+        ['', '', '', '', '', '', 'r']
+      ));
+
+      papel.appendChild(el('h3', 'hp-sec-tit', 'Auditoría de Anulaciones del Mes'));
+      papel.appendChild(construirTabla(
+        ['Fecha / Hora', 'Mesa', 'Producto', 'Motivo', 'Usuario', 'Monto'],
+        filasAnulPdf(res.anulaciones),
+        ['', '', '', '', '', 'r']
+      ));
+    });
   }
 
   window.FW_REPORTES = {
