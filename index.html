@@ -226,7 +226,10 @@
           <svg class="ico"><use href="#i-bell"/></svg>
           <strong id="avisoListoTxt">Pedido listo en cocina</strong>
         </div>
-        <button type="button" id="cerrarAvisoListo">Entendido</button>
+        <div class="aviso-listo__btns">
+          <button type="button" class="btn-aviso-ent" id="btnAvisoEntregado">✓ Entregado en mesa</button>
+          <button type="button" id="cerrarAvisoListo">Cerrar</button>
+        </div>
       </div>
 
       <div class="mesero-layout">
@@ -237,6 +240,9 @@
           </div>
           <div class="mesas-grid" id="gridMesasMesero"></div>
           <div class="mesa-tools" id="mesaTools" hidden>
+            <button type="button" class="btn btn--ok btn--mini" id="btnMarcarEntregado" hidden>
+              <svg class="ico"><use href="#i-check"/></svg> Entregado en mesa
+            </button>
             <button type="button" class="btn btn--borde btn--mini" id="btnMoverMesa">
               <svg class="ico"><use href="#i-mover"/></svg> Mover mesa
             </button>
@@ -318,8 +324,29 @@
         </div>
       </div>
 
-      <div class="kds-grid" id="gridCocina">
-        <p class="vacio-tv">Sin comandas pendientes. Los pedidos aparecerán aquí en tiempo real.</p>
+      <div class="kds-board">
+        <div class="kds-col-main">
+          <div class="kds-zone-head">
+            <h3>En preparación y en cola</h3>
+            <div class="kds-zone-stats">
+              <span class="kds-stat kds-stat--haciendo">Haciendo: <strong id="cntHaciendo">0</strong></span>
+              <span class="kds-stat kds-stat--cola">En cola: <strong id="cntEnCola">0</strong></span>
+            </div>
+          </div>
+          <div class="kds-grid" id="gridCocinaCola">
+            <p class="vacio-tv">Sin comandas en preparación ni en cola.</p>
+          </div>
+        </div>
+
+        <aside class="kds-ready-panel" aria-label="Pedidos listos para retirar">
+          <div class="kds-ready-head">
+            <h3>Listos · Retirar</h3>
+            <span class="kds-ready-cnt" id="cntListos">0</span>
+          </div>
+          <div class="kds-ready-list" id="gridCocinaListos">
+            <p class="kds-ready-empty">Cuando cocina marque un pedido listo aparecerá aquí hasta que el mesero lo entregue.</p>
+          </div>
+        </aside>
       </div>
     </section>
 
@@ -364,9 +391,11 @@
 
       <div class="seg-ctrl bodega-filtros" id="filtrosBodega">
         <button type="button" class="is-on" data-bf="todos">Todos</button>
-        <button type="button" data-bf="alertas">Solo Alertas (Amarillo / Rojo)</button>
-        <button type="button" data-bf="Barra">Barra / Bebidas / Licores</button>
-        <button type="button" data-bf="Cocina">Cocina / Carnes / Postres</button>
+        <button type="button" data-bf="alertas">Alertas (Amarillo / Rojo)</button>
+        <button type="button" data-bf="u:unid">Por Unidades</button>
+        <button type="button" data-bf="u:paq">Por Paquetes / Bolsas</button>
+        <button type="button" data-bf="u:bot">Por Botellas</button>
+        <button type="button" data-bf="u:porc">Por Porciones</button>
       </div>
 
       <div class="bodega-grid" id="gridBodega"></div>

@@ -54,6 +54,16 @@
     admin: 'Administración (Dueños)'
   };
 
+  var UNIDADES_TXT = {
+    unid: 'Unidades',
+    paq: 'Paquetes / Bolsas',
+    bot: 'Botellas',
+    caja: 'Cajas / Packs',
+    porc: 'Porciones'
+  };
+
+  var mesaAvisoListo = '';
+
   var toastsBox = $('#toasts');
   function avisar(msg) {
     if (!toastsBox) return;
@@ -278,6 +288,19 @@
   }
 
   $('#cerrarAvisoListo').addEventListener('click', function () { $('#avisoListo').hidden = true; });
+  $('#btnAvisoEntregado').addEventListener('click', function () {
+    if (!mesaAvisoListo) return;
+    marcarMesaEntregada(mesaAvisoListo);
+  });
+
+  function marcarMesaEntregada(mesa) {
+    API.marcarEntregado(mesa).then(function () {
+      avisar(mesa + ' entregada · Queda en espera de pago en Caja');
+      if (mesaAvisoListo === mesa) $('#avisoListo').hidden = true;
+      cargarMesas();
+      if (vistaActual === 'cocina') cargarCocina(false);
+    }).catch(manejarErrorRed);
+  }
 
   /* ============================================================
      2. MESERO (FOTOS + AGOTADOS + MOVER MESA + ANULAR AUDITADO)
@@ -400,6 +423,7 @@
       mesasCache.forEach(function (m) {
         if (m.tiene_listo && !mesasListasPrev[m.mesa] && vistaActual === 'mesero') {
           sonarTimbre('listo');
+          mesaAvisoListo = m.mesa;
           $('#avisoListoTxt').textContent = '¡Pedido listo para retirar en cocina: ' + m.mesa + '!';
           $('#avisoListo').hidden = false;
         }
@@ -419,14 +443,23 @@
     grid.textContent = '';
     mesasCache.forEach(function (m) {
       var cls = 'mesa-btn';
-      if (m.tiene_listo) cls += ' lista';
-      else if (m.estado === 'ocupada') cls += ' ocupada';
+      var etq = 'Libre';
+      if (m.estado_servicio === 'listo' || m.tiene_listo) {
+        cls += ' lista';
+        etq = '¡LISTO!';
+      } else if (m.estado_servicio === 'por_pagar') {
+        cls += ' por-pagar';
+        etq = 'Por pagar';
+      } else if (m.estado === 'ocupada') {
+        cls += ' ocupada';
+        etq = 'En cocina';
+      }
       if (m.mesa === mesaElegida) cls += ' activa';
       var b = el('button', cls);
       b.type = 'button';
       b.setAttribute('data-mesa', m.mesa);
       b.appendChild(el('strong', '', m.mesa));
-      b.appendChild(el('span', '', m.tiene_listo ? '¡LISTO!' : (m.estado === 'ocupada' ? (m.comandas + ' ped.') : 'Libre')));
+      b.appendChild(el('span', '', etq));
       grid.appendChild(b);
     });
     $('#mesaElegidaTxt').textContent = mesaElegida || 'Elige una mesa';
@@ -434,8 +467,14 @@
     var obj = obtenerMesaObj(mesaElegida);
     var ocup = !!(obj && obj.estado === 'ocupada' && obj.items && obj.items.length);
     $('#mesaTools').hidden = !ocup;
+    $('#btnMarcarEntregado').hidden = !(ocup && obj.tiene_listo);
     $('#cntAbiertos').textContent = ocup ? String(obj.items.length) : '0';
   }
+
+  $('#btnMarcarEntregado').addEventListener('click', function () {
+    if (!mesaElegida) return;
+    marcarMesaEntregada(mesaElegida);
+  });
 
   $('#gridMesasMesero').addEventListener('click', function (e) {
     var b = e.target.closest('.mesa-btn[data-mesa]');
@@ -701,60 +740,102 @@
   }
 
   function pintarCocina() {
-    var grid = $('#gridCocina');
-    grid.textContent = '';
-    if (!comandasTv.length) {
-      grid.appendChild(el('p', 'vacio-tv', 'Sin comandas pendientes. Los pedidos aparecerán aquí en tiempo real.'));
-      return;
-    }
-    comandasTv.forEach(function (c) {
-      var mins = Math.floor((c.segundos || 0) / 60);
-      var cls = 'kds-card';
-      if (c.estado === 'listo') cls += ' kds--listo';
-      else if (mins >= 20) cls += ' kds--crit';
-      else if (mins >= 12) cls += ' kds--warn';
+    var gridCola = $('#gridCocinaCola');
+    var gridListos = $('#gridCocinaListos');
+    gridCola.textContent = '';
+    gridListos.textContent = '';
 
-      var card = el('article', cls);
-      var head = el('div', 'kds-head');
-      var izq = el('div');
-      izq.appendChild(el('div', 'kds-mesa', c.mesa));
-      izq.appendChild(el('div', 'kds-sub', '#' + c.id + ' · ' + c.mesero + ' · ' + c.estado.toUpperCase()));
-      head.appendChild(izq);
-      var tm = el('div', 'kds-tiempo', fmtCrono(c.segundos || 0));
-      tm.setAttribute('data-segs', String(c.segundos || 0));
-      head.appendChild(tm);
-      card.appendChild(head);
+    var enCurso = comandasTv.filter(function (c) { return c.estado === 'preparando' || c.estado === 'pendiente'; });
+    var listos = comandasTv.filter(function (c) { return c.estado === 'listo'; });
+    var cntHac = enCurso.filter(function (c) { return c.estado === 'preparando'; }).length;
+    var cntCol = enCurso.filter(function (c) { return c.estado === 'pendiente'; }).length;
 
-      var ul = el('ul', 'kds-items');
-      (c.items || []).forEach(function (it) {
-        var li = el('li', 'kds-item');
-        var ln = el('div', 'kds-item__linea');
-        ln.appendChild(el('span', 'kds-cant', it.cantidad + '×'));
-        ln.appendChild(el('span', '', it.nombre));
-        li.appendChild(ln);
-        if (it.nota) li.appendChild(el('div', 'kds-nota', 'Nota: ' + it.nota));
-        ul.appendChild(li);
+    $('#cntHaciendo').textContent = String(cntHac);
+    $('#cntEnCola').textContent = String(cntCol);
+    $('#cntListos').textContent = String(listos.length);
+
+    if (!enCurso.length) {
+      gridCola.appendChild(el('p', 'vacio-tv', 'Sin comandas en preparación ni en cola. Los pedidos aparecerán aquí al instante.'));
+    } else {
+      enCurso.forEach(function (c) {
+        var mins = Math.floor((c.segundos || 0) / 60);
+        var cls = 'kds-card';
+        if (mins >= 20) cls += ' kds--crit';
+        else if (mins >= 12) cls += ' kds--warn';
+        else if (c.estado === 'preparando') cls += ' kds--haciendo';
+
+        var card = el('article', cls);
+        var head = el('div', 'kds-head');
+        var izq = el('div');
+        izq.appendChild(el('div', 'kds-mesa', c.mesa));
+        var sub = el('div', 'kds-sub');
+        sub.appendChild(el('span', 'kds-estado-pill', c.estado === 'preparando' ? 'HACIENDO AHORA' : 'EN COLA'));
+        sub.appendChild(el('span', '', '#' + c.id + ' · ' + c.mesero));
+        izq.appendChild(sub);
+        head.appendChild(izq);
+        var tm = el('div', 'kds-tiempo', fmtCrono(c.segundos || 0));
+        tm.setAttribute('data-segs', String(c.segundos || 0));
+        head.appendChild(tm);
+        card.appendChild(head);
+
+        var ul = el('ul', 'kds-items');
+        (c.items || []).forEach(function (it) {
+          var li = el('li', 'kds-item');
+          var ln = el('div', 'kds-item__linea');
+          ln.appendChild(el('span', 'kds-cant', it.cantidad + '×'));
+          ln.appendChild(el('span', '', it.nombre));
+          li.appendChild(ln);
+          if (it.nota) li.appendChild(el('div', 'kds-nota', 'Nota: ' + it.nota));
+          ul.appendChild(li);
+        });
+        card.appendChild(ul);
+
+        var acc = el('div', 'kds-acciones');
+        var bPrep = el('button', 'btn btn--cobre', c.estado === 'preparando' ? 'Preparando…' : 'Iniciar / Hacer');
+        bPrep.type = 'button'; bPrep.setAttribute('data-cid', String(c.id)); bPrep.setAttribute('data-est', 'preparando');
+        var bListo = el('button', 'btn btn--ok', '✓ Marcar Listo');
+        bListo.type = 'button'; bListo.setAttribute('data-cid', String(c.id)); bListo.setAttribute('data-est', 'listo');
+        acc.appendChild(bPrep); acc.appendChild(bListo);
+        card.appendChild(acc);
+        gridCola.appendChild(card);
       });
-      card.appendChild(ul);
+    }
 
-      var acc = el('div', 'kds-acciones');
-      var bPrep = el('button', 'btn btn--cobre', c.estado === 'preparando' ? 'En cocina…' : 'Preparando');
-      bPrep.type = 'button'; bPrep.setAttribute('data-cid', String(c.id)); bPrep.setAttribute('data-est', 'preparando');
-      var bListo = el('button', 'btn btn--ok', c.estado === 'listo' ? '✓ Listo' : '✓ Marcar Listo');
-      bListo.type = 'button'; bListo.setAttribute('data-cid', String(c.id)); bListo.setAttribute('data-est', 'listo');
-      acc.appendChild(bPrep); acc.appendChild(bListo);
-      card.appendChild(acc);
-      grid.appendChild(card);
-    });
+    if (!listos.length) {
+      gridListos.appendChild(el('p', 'kds-ready-empty', 'Sin pedidos listos esperando retiro.'));
+    } else {
+      listos.forEach(function (c) {
+        var rc = el('article', 'kds-ready-card');
+        var top = el('div', 'kds-ready-card__top');
+        top.appendChild(el('span', 'kds-ready-card__mesa', c.mesa));
+        top.appendChild(el('span', 'kds-ready-card__meta', '#' + c.id + ' · ' + c.mesero));
+        rc.appendChild(top);
+
+        var resumenItems = (c.items || []).map(function (it) { return it.cantidad + '× ' + it.nombre; }).join(' · ');
+        rc.appendChild(el('div', 'kds-ready-card__items', resumenItems));
+
+        var foot = el('div', 'kds-ready-card__foot');
+        foot.appendChild(el('span', 'kds-ready-card__wait', 'Esperando mesero'));
+        var bRet = el('button', 'btn btn--ok btn--mini', '✓ Entregado');
+        bRet.type = 'button';
+        bRet.setAttribute('data-cid', String(c.id));
+        bRet.setAttribute('data-est', 'entregado');
+        foot.appendChild(bRet);
+        rc.appendChild(foot);
+        gridListos.appendChild(rc);
+      });
+    }
   }
 
-  $('#gridCocina').addEventListener('click', function (e) {
+  function manejarClickCocina(e) {
     var b = e.target.closest('button[data-cid]');
     if (!b) return;
     API.setCocinaEstado(parseInt(b.getAttribute('data-cid'), 10), b.getAttribute('data-est'))
       .then(function () { cargarCocina(false); })
       .catch(manejarErrorRed);
-  });
+  }
+  $('#gridCocinaCola').addEventListener('click', manejarClickCocina);
+  $('#gridCocinaListos').addEventListener('click', manejarClickCocina);
 
   $('#filtrosTv').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-est]');
@@ -810,7 +891,9 @@
       b.setAttribute('data-cmesa', m.mesa);
       var izq = el('div');
       izq.appendChild(el('strong', '', m.mesa));
-      izq.appendChild(el('small', '', m.mesero + ' · ' + m.items.length + ' ítems'));
+      var estTxt = m.estado_servicio === 'por_pagar' ? 'Entregado · Por pagar'
+        : (m.estado_servicio === 'listo' ? 'Listo en cocina' : 'En cocina');
+      izq.appendChild(el('small', '', estTxt + ' · ' + m.mesero + ' (' + m.items.length + ' ítems)'));
       b.appendChild(izq);
       b.appendChild(el('span', 'precio', peso(m.total)));
       list.appendChild(b);
@@ -1049,19 +1132,21 @@
     var lista = bodegaCache.filter(function (i) {
       if (filtroBodega === 'todos') return true;
       if (filtroBodega === 'alertas') return i.nivel === 'rojo' || i.nivel === 'amarillo';
-      if (filtroBodega === 'Barra') return ['Barra', 'Bebidas', 'Licores'].indexOf(i.categoria) !== -1;
-      if (filtroBodega === 'Cocina') return ['Cocina', 'Carnes', 'Postres'].indexOf(i.categoria) !== -1;
+      if (filtroBodega.indexOf('u:') === 0) return i.unidad === filtroBodega.slice(2);
       return true;
     });
 
     var grid = $('#gridBodega');
     grid.textContent = '';
+    if (!lista.length) {
+      grid.appendChild(el('p', 'vacio', 'Sin insumos en este filtro.'));
+    }
     lista.forEach(function (ins) {
       var card = el('article', 'ins-card lvl-' + ins.nivel);
       var head = el('div', 'ins-head');
       var izq = el('div');
       izq.appendChild(el('div', 'ins-nom', ins.nombre));
-      izq.appendChild(el('div', 'ins-cat', ins.categoria + ' · unidad: ' + ins.unidad));
+      izq.appendChild(el('div', 'ins-cat', ins.categoria + ' · Formato: ' + (UNIDADES_TXT[ins.unidad] || ins.unidad)));
       head.appendChild(izq);
       var etq = ins.nivel === 'rojo' ? 'CRÍTICO' : (ins.nivel === 'amarillo' ? '⚠ STOCK BAJO' : 'OK');
       head.appendChild(el('span', 'ins-badge ins-badge--' + ins.nivel, etq));
@@ -1209,8 +1294,8 @@
 
   $('#btnNuevoInsumo').addEventListener('click', function () {
     abrirModalGenerico('+ Nuevo producto en Bodega', true, 'Crear insumo', function (body) {
-      var lNom = el('label', 'campo-lbl'); lNom.appendChild(el('span', '', 'Nombre del insumo'));
-      var iNom = el('input'); iNom.type = 'text'; iNom.placeholder = 'Ej. Cerveza Kunstmann 500ml'; iNom.required = true;
+      var lNom = el('label', 'campo-lbl'); lNom.appendChild(el('span', '', 'Nombre y medida (ej. Lata 350cc, Bolsa 1kg)'));
+      var iNom = el('input'); iNom.type = 'text'; iNom.placeholder = 'Ej. Cerveza Kunstmann 330cc o Queso paq 1kg'; iNom.required = true;
       lNom.appendChild(iNom);
 
       var dob1 = el('div', 'campo-doble');
@@ -1218,8 +1303,16 @@
       var sCat = el('select');
       ['Barra', 'Licores', 'Bebidas', 'Carnes', 'Cocina', 'Postres'].forEach(function (c) { var o = el('option', '', c); o.value = c; sCat.appendChild(o); });
       lCat.appendChild(sCat);
-      var lUni = el('label', 'campo-lbl'); lUni.appendChild(el('span', '', 'Unidad'));
-      var iUni = el('input'); iUni.type = 'text'; iUni.value = 'unid'; lUni.appendChild(iUni);
+      var lUni = el('label', 'campo-lbl'); lUni.appendChild(el('span', '', 'Se cuenta por'));
+      var iUni = el('select');
+      [
+        ['unid', 'Unidades (unid)'],
+        ['paq', 'Paquetes / Bolsas (paq)'],
+        ['bot', 'Botellas (bot)'],
+        ['caja', 'Cajas / Packs (caja)'],
+        ['porc', 'Porciones (porc)']
+      ].forEach(function (par) { var o = el('option', '', par[1]); o.value = par[0]; iUni.appendChild(o); });
+      lUni.appendChild(iUni);
       dob1.appendChild(lCat); dob1.appendChild(lUni);
 
       var dob2 = el('div', 'campo-doble');

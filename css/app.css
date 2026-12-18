@@ -460,13 +460,15 @@ img { max-width: 100%; height: auto; display: block; }
    2. VISTA MESERO
    ============================================================ */
 .aviso-listo {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
   padding: 12px 16px; margin-bottom: 14px; border-radius: var(--r-md);
   background: linear-gradient(90deg, rgba(41, 192, 107, .24), rgba(41, 192, 107, .1));
   border: 1px solid var(--ok); color: #E7FFEF;
 }
 .aviso-listo__in { display: flex; align-items: center; gap: 10px; }
-.aviso-listo button { padding: 7px 14px; border-radius: var(--r-sm); background: var(--ok); color: #052612; font-weight: 800; }
+.aviso-listo__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.aviso-listo button { padding: 7px 14px; border-radius: var(--r-sm); background: rgba(13, 11, 9, .45); border: 1px solid rgba(255,255,255,.22); color: #E7FFEF; font-weight: 700; }
+.aviso-listo button.btn-aviso-ent { background: var(--ok); border-color: var(--ok); color: #052612; font-weight: 800; }
 
 .mesero-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
 @media (min-width: 1120px) {
@@ -484,6 +486,8 @@ img { max-width: 100%; height: auto; display: block; }
 .mesa-btn span { font-size: 10.5px; font-family: var(--f-mono); color: var(--muted); }
 .mesa-btn.ocupada { border-color: var(--line-hi); background: rgba(228, 154, 79, .1); }
 .mesa-btn.ocupada span { color: var(--cobre); }
+.mesa-btn.por-pagar { border-color: rgba(0, 168, 232, .55); background: rgba(0, 168, 232, .12); }
+.mesa-btn.por-pagar span { color: #8CE0FF; font-weight: 700; }
 .mesa-btn.lista { border-color: var(--ok); background: rgba(41, 192, 107, .18); }
 .mesa-btn.lista span { color: #9FF2BE; font-weight: 700; }
 .mesa-btn.activa { border-color: var(--cobre); background: var(--cobre); }
@@ -618,31 +622,102 @@ img { max-width: 100%; height: auto; display: block; }
 .dot--warn { background: var(--warn); }
 .dot--crit { background: var(--crit); }
 
-.kds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; align-items: start; }
-.vacio-tv { grid-column: 1 / -1; text-align: center; padding: 70px 20px; font-size: 20px; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r-md); }
+.kds-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 980px) {
+  .kds-board { grid-template-columns: minmax(0, 1fr) 330px; }
+}
+.kds-col-main { min-width: 0; }
+.kds-zone-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 12px;
+}
+.kds-zone-head h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.kds-zone-stats { display: flex; gap: 8px; }
+.kds-stat {
+  padding: 4px 10px; border-radius: 999px; font-size: 12px; font-family: var(--f-mono);
+  background: var(--bg-2); border: 1px solid var(--line); color: var(--muted);
+}
+.kds-stat--haciendo { border-color: var(--line-hi); color: var(--cobre); }
+.kds-stat--cola { border-color: var(--line); color: var(--txt); }
+
+.kds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; align-items: start; }
+.vacio-tv { grid-column: 1 / -1; text-align: center; padding: 54px 20px; font-size: 18px; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r-md); }
 
 .kds-card { background: var(--bg-2); border: 2px solid var(--ok); border-radius: var(--r-md); overflow: hidden; box-shadow: var(--shadow); }
+.kds-card.kds--haciendo { border-color: var(--cobre); }
 .kds-card.kds--warn { border-color: var(--warn); }
 .kds-card.kds--crit { border-color: var(--crit); }
-.kds-card.kds--listo { border-color: var(--ok); opacity: .75; }
 
 .kds-head { padding: 14px 16px; background: #143622; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.kds-card.kds--haciendo .kds-head { background: #3D2411; }
 .kds-card.kds--warn .kds-head { background: var(--warn); color: var(--tinta); }
 .kds-card.kds--crit .kds-head { background: var(--crit); color: #FFFFFF; }
-.kds-card.kds--listo .kds-head { background: var(--ok); color: #052612; }
-.kds-mesa { font-family: var(--f-disp); font-size: 30px; line-height: 1; }
-.kds-sub { font-size: 12.5px; opacity: .9; margin-top: 3px; }
-.kds-tiempo { font-family: var(--f-mono); font-size: 24px; font-weight: 700; }
+.kds-mesa { font-family: var(--f-disp); font-size: 28px; line-height: 1; }
+.kds-sub { font-size: 12px; opacity: .92; margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.kds-estado-pill {
+  display: inline-block; padding: 2px 7px; border-radius: 4px; font-family: var(--f-mono);
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  background: rgba(255,255,255,.16); color: inherit;
+}
+.kds-tiempo { font-family: var(--f-mono); font-size: 23px; font-weight: 700; }
 
-.kds-items { list-style: none; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-.kds-item { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.kds-items { list-style: none; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.kds-item { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .kds-item:last-child { padding-bottom: 0; border-bottom: none; }
-.kds-item__linea { display: flex; align-items: baseline; gap: 10px; font-size: 21px; font-weight: 700; }
-.kds-cant { font-family: var(--f-mono); font-size: 23px; color: var(--cobre); flex-shrink: 0; }
-.kds-nota { margin-top: 6px; padding: 6px 10px; border-radius: 4px; background: rgba(245, 196, 56, .16); border-left: 3px solid var(--warn); color: var(--warn); font-size: 15px; font-weight: 700; }
+.kds-item__linea { display: flex; align-items: baseline; gap: 10px; font-size: 19px; font-weight: 700; }
+.kds-cant { font-family: var(--f-mono); font-size: 21px; color: var(--cobre); flex-shrink: 0; }
+.kds-nota { margin-top: 5px; padding: 5px 9px; border-radius: 4px; background: rgba(245, 196, 56, .16); border-left: 3px solid var(--warn); color: var(--warn); font-size: 14px; font-weight: 700; }
 
-.kds-acciones { padding: 12px 16px 16px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.kds-acciones .btn { min-height: 48px; font-size: 15px; }
+.kds-acciones { padding: 12px 16px 14px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kds-acciones .btn { min-height: 46px; font-size: 14.5px; }
+
+/* Panel derecho estilo KFC: Listos para retirar */
+.kds-ready-panel {
+  min-width: 0;
+  background: var(--bg-2);
+  border: 2px solid var(--ok);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.kds-ready-head {
+  padding: 12px 14px;
+  background: var(--ok);
+  color: #052612;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kds-ready-head h3 { font-size: 14.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.kds-ready-cnt {
+  min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px;
+  background: #052612; color: #9FF2BE;
+  font-family: var(--f-mono); font-size: 14px; font-weight: 700;
+  display: inline-grid; place-items: center;
+}
+.kds-ready-list { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.kds-ready-empty { color: var(--muted); font-size: 13px; text-align: center; padding: 24px 8px; }
+
+.kds-ready-card {
+  padding: 12px;
+  border-radius: var(--r-sm);
+  background: rgba(41, 192, 107, .12);
+  border: 1px solid rgba(41, 192, 107, .45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kds-ready-card__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.kds-ready-card__mesa { font-family: var(--f-disp); font-size: 24px; color: #9FF2BE; line-height: 1; }
+.kds-ready-card__meta { font-size: 11.5px; font-family: var(--f-mono); color: var(--muted); }
+.kds-ready-card__items { font-size: 13px; color: var(--txt); line-height: 1.35; }
+.kds-ready-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid rgba(41, 192, 107, .24); }
+.kds-ready-card__wait { font-size: 11px; font-weight: 700; color: #9FF2BE; text-transform: uppercase; }
 
 /* ============================================================
    4. VISTA CAJA + PAGO DIVIDIDO

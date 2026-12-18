@@ -212,6 +212,9 @@
     setCocinaEstado: function (comandaId, estado) {
       return rpc('fw_cocina_estado', { p_comanda_id: comandaId, p_estado: estado });
     },
+    marcarEntregado: function (mesa) {
+      return rpc('fw_marcar_entregado', { p_mesa: mesa });
+    },
     cobrarMesa: function (mesa, propina, pagos) {
       return rpc('fw_cobrar_mesa', { p_mesa: mesa, p_propina: propina || 0, p_pagos: pagos || [] });
     },
