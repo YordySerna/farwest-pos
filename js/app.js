@@ -287,19 +287,46 @@
     }
   }
 
-  $('#cerrarAvisoListo').addEventListener('click', function () { $('#avisoListo').hidden = true; });
-  $('#btnAvisoEntregado').addEventListener('click', function () {
-    if (!mesaAvisoListo) return;
-    marcarMesaEntregada(mesaAvisoListo);
-  });
-
   function marcarMesaEntregada(mesa) {
     API.marcarEntregado(mesa).then(function () {
       avisar(mesa + ' entregada · Queda en espera de pago en Caja');
-      if (mesaAvisoListo === mesa) $('#avisoListo').hidden = true;
       cargarMesas();
       if (vistaActual === 'cocina') cargarCocina(false);
     }).catch(manejarErrorRed);
+  }
+
+  function pintarAvisosListos() {
+    var box = $('#avisoListo');
+    if (!box) return;
+    var listas = mesasCache.filter(function (m) { return m.tiene_listo; });
+    box.textContent = '';
+    if (!listas.length) {
+      box.hidden = true;
+      return;
+    }
+    listas.forEach(function (m) {
+      var card = el('div', 'aviso-listo');
+      var izq = el('div', 'aviso-listo__in');
+      var txt = el('div');
+      txt.appendChild(el('strong', '', '¡Listo para retirar en cocina: ' + m.mesa + '!'));
+      var resumen = (m.items || []).map(function (i) { return i.cantidad + '× ' + i.nombre; }).join(' · ');
+      if (resumen) txt.appendChild(el('small', '', resumen));
+      izq.appendChild(txt);
+
+      var btns = el('div', 'aviso-listo__btns');
+      var bEnt = el('button', 'btn-aviso-ent', '✓ Entregado en ' + m.mesa);
+      bEnt.type = 'button';
+      bEnt.addEventListener('click', function () {
+        bEnt.disabled = true;
+        marcarMesaEntregada(m.mesa);
+      });
+      btns.appendChild(bEnt);
+
+      card.appendChild(izq);
+      card.appendChild(btns);
+      box.appendChild(card);
+    });
+    box.hidden = false;
   }
 
   /* ============================================================
@@ -420,16 +447,15 @@
     API.getMesas().then(function (d) {
       mesasCache = d.mesas || [];
       marcarEstadoRed(true);
+      var sonoNuevo = false;
       mesasCache.forEach(function (m) {
         if (m.tiene_listo && !mesasListasPrev[m.mesa] && vistaActual === 'mesero') {
-          sonarTimbre('listo');
-          mesaAvisoListo = m.mesa;
-          $('#avisoListoTxt').textContent = '¡Pedido listo para retirar en cocina: ' + m.mesa + '!';
-          $('#avisoListo').hidden = false;
+          sonoNuevo = true;
         }
         mesasListasPrev[m.mesa] = !!m.tiene_listo;
       });
-      if (vistaActual === 'mesero') pintarMesasMesero();
+      if (sonoNuevo) sonarTimbre('listo');
+      if (vistaActual === 'mesero') { pintarAvisosListos(); pintarMesasMesero(); }
       if (vistaActual === 'caja') pintarMesasCaja();
     }).catch(function (err) { marcarEstadoRed(false); manejarErrorRed(err); });
   }

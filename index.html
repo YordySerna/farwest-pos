@@ -221,16 +221,7 @@
 
     <!-- ========== 2. VISTA MESERO ========== -->
     <section class="vista" id="vistaMesero" hidden>
-      <div class="aviso-listo" id="avisoListo" hidden>
-        <div class="aviso-listo__in">
-          <svg class="ico"><use href="#i-bell"/></svg>
-          <strong id="avisoListoTxt">Pedido listo en cocina</strong>
-        </div>
-        <div class="aviso-listo__btns">
-          <button type="button" class="btn-aviso-ent" id="btnAvisoEntregado">✓ Entregado en mesa</button>
-          <button type="button" id="cerrarAvisoListo">Cerrar</button>
-        </div>
-      </div>
+      <div class="avisos-listos" id="avisoListo" hidden aria-live="polite"></div>
 
       <div class="mesero-layout">
         <aside class="card-panel panel-mesas">

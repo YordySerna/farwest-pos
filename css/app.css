@@ -459,16 +459,22 @@ img { max-width: 100%; height: auto; display: block; }
 /* ============================================================
    2. VISTA MESERO
    ============================================================ */
+.avisos-listos {
+  display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;
+}
 .aviso-listo {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px 16px; margin-bottom: 14px; border-radius: var(--r-md);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 15px; border-radius: var(--r-md);
   background: linear-gradient(90deg, rgba(41, 192, 107, .24), rgba(41, 192, 107, .1));
   border: 1px solid var(--ok); color: #E7FFEF;
 }
 .aviso-listo__in { display: flex; align-items: center; gap: 10px; }
+.aviso-listo__in small { display: block; font-size: 12px; color: #B8F8CE; font-weight: 500; }
 .aviso-listo__btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.aviso-listo button { padding: 7px 14px; border-radius: var(--r-sm); background: rgba(13, 11, 9, .45); border: 1px solid rgba(255,255,255,.22); color: #E7FFEF; font-weight: 700; }
-.aviso-listo button.btn-aviso-ent { background: var(--ok); border-color: var(--ok); color: #052612; font-weight: 800; }
+.aviso-listo button.btn-aviso-ent {
+  min-height: 38px; padding: 6px 14px; border-radius: var(--r-sm);
+  background: var(--ok); border: 1px solid var(--ok); color: #052612; font-weight: 800; font-size: 13px;
+}
 
 .mesero-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
 @media (min-width: 1120px) {
